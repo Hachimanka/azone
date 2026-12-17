@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { formatDistanceToNowStrict } from 'date-fns'
-import { Bell, CalendarDays, Clock, FileText, Megaphone, Send } from 'lucide-react'
+import { BadgeAlert, Bell, CalendarDays, Clock, FileText, Megaphone, Send } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { IconTile } from '@/components/ui/IconTile'
@@ -15,6 +15,7 @@ const icons: Record<Notification['kind'], typeof Bell> = {
   announcement: Megaphone,
   request: Send,
   attendance: Clock,
+  license: BadgeAlert,
 }
 
 export function NotificationsPage() {
@@ -51,7 +52,7 @@ export function NotificationsPage() {
               }}
               className={cn('flex w-full items-start gap-4 p-4 text-left transition hover:bg-primary-50/60 sm:p-5', !n.read && 'bg-primary-50/40')}
             >
-              <IconTile icon={icons[n.kind]} />
+              <IconTile icon={icons[n.kind] ?? Bell} />
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-navy">{n.title}</p>
                 <p className="text-sm text-muted">{n.body}</p>

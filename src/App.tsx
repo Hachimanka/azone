@@ -1,13 +1,17 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { AnimatePresence } from 'motion/react'
 import { buttonVariants } from '@/components/ui/Button'
 import { useAuth } from '@/store/auth'
 import { AppLayout } from '@/layouts/AppLayout'
+import { AzoneLoader } from '@/components/shared/AzoneLoader'
+import { SignOutModal, WorkspaceReveal } from '@/components/shared/WorkspaceReveal'
+import { LoginPage } from '@/pages/LoginPage'
 import { UpdateToast } from '@/components/pwa/UpdateToast'
 
-// Route-level code splitting: the landing page and each app screen load on demand
-const LandingPage = lazy(() => import('@/features/landing/LandingPage').then((m) => ({ default: m.LandingPage })))
-const LoginPage = lazy(() => import('@/pages/LoginPage').then((m) => ({ default: m.LoginPage })))
+const BOOT_SPLASH_MS = 3000
+
+// Route-level code splitting: each app screen loads on demand
 const DashboardPage = lazy(() => import('@/pages/DashboardPage').then((m) => ({ default: m.DashboardPage })))
 const ProfilePage = lazy(() => import('@/pages/ProfilePage').then((m) => ({ default: m.ProfilePage })))
 const PayslipsPage = lazy(() => import('@/pages/PayslipsPage').then((m) => ({ default: m.PayslipsPage })))
@@ -16,9 +20,11 @@ const LeavesPage = lazy(() => import('@/pages/LeavesPage').then((m) => ({ defaul
 const DtrPage = lazy(() => import('@/pages/DtrPage').then((m) => ({ default: m.DtrPage })))
 const RequestsPage = lazy(() => import('@/pages/RequestsPage').then((m) => ({ default: m.RequestsPage })))
 const AnnouncementsPage = lazy(() => import('@/pages/AnnouncementsPage').then((m) => ({ default: m.AnnouncementsPage })))
-const AnnouncementDetailPage = lazy(() => import('@/pages/AnnouncementsPage').then((m) => ({ default: m.AnnouncementDetailPage })))
 const NotificationsPage = lazy(() => import('@/pages/NotificationsPage').then((m) => ({ default: m.NotificationsPage })))
 const CompanyPage = lazy(() => import('@/pages/CompanyPage').then((m) => ({ default: m.CompanyPage })))
+const LoansPage = lazy(() => import('@/pages/LoansPage').then((m) => ({ default: m.LoansPage })))
+const PrivacyPage = lazy(() => import('@/pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage })))
+const AskHrPage = lazy(() => import('@/pages/AskHrPage').then((m) => ({ default: m.AskHrPage })))
 const ChangePasswordPage = lazy(() => import('@/pages/ChangePasswordPage').then((m) => ({ default: m.ChangePasswordPage })))
 
 function RequireAuth() {
@@ -30,15 +36,21 @@ function RequireAuth() {
   return <Outlet />
 }
 
-/** Installed app opens at /app — skip the marketing page when already signed in. */
+/** Root redirects straight into the app when signed in, or to sign in otherwise. */
 function Home() {
   const session = useAuth((s) => s.session)
-  const standalone = window.matchMedia('(display-mode: standalone)').matches
-  return standalone ? <Navigate to={session ? '/app' : '/login'} replace /> : <LandingPage />
+  return <Navigate to={session ? '/app' : '/login'} replace />
 }
 
 export default function App() {
   const { pathname } = useLocation()
+  const [booting, setBooting] = useState(true)
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setBooting(false), BOOT_SPLASH_MS)
+    return () => clearTimeout(t)
+  }, [])
+
   // Dark mode belongs to the signed-in app only. index.html may switch it on before a redirect away from
   // /app (e.g. to /change-password or /login); AppLayout never mounts then, so clear it here.
   // (Child effects run first, so on /app routes AppLayout has already applied the user's theme.)
@@ -48,7 +60,10 @@ export default function App() {
 
   return (
     <>
-      <Suspense fallback={<PageLoader />}>
+      <AnimatePresence>
+        {booting && <AzoneLoader key="azone-boot-loader" fullscreen immediate message="Loading AZONE" />}
+      </AnimatePresence>
+      <Suspense fallback={<AzoneLoader fullscreen message="Loading AZONE" />}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<LoginPage />} />
@@ -63,24 +78,21 @@ export default function App() {
               <Route path="dtr" element={<DtrPage />} />
               <Route path="requests" element={<RequestsPage />} />
               <Route path="announcements" element={<AnnouncementsPage />} />
-              <Route path="announcements/:id" element={<AnnouncementDetailPage />} />
+              <Route path="announcements/:id" element={<AnnouncementsPage />} />
               <Route path="notifications" element={<NotificationsPage />} />
               <Route path="company" element={<CompanyPage />} />
+              <Route path="loans" element={<LoansPage />} />
+              <Route path="privacy" element={<PrivacyPage />} />
+              <Route path="ask" element={<AskHrPage />} />
             </Route>
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
+      <WorkspaceReveal />
+      <SignOutModal />
       <UpdateToast />
     </>
-  )
-}
-
-function PageLoader() {
-  return (
-    <div className="flex min-h-[60dvh] items-center justify-center">
-      <span className="size-8 animate-spin rounded-full border-3 border-primary-100 border-t-primary" aria-label="Loading" />
-    </div>
   )
 }
 

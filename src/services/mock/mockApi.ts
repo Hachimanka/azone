@@ -1,5 +1,5 @@
 import { eachDayOfInterval, format, isWeekend, parseISO } from 'date-fns'
-import type { AzoneApi, AttendanceDay, EmployeeRequest, LeaveRequest, RequestKind } from '../types'
+import type { AzoneApi, AttendanceDay, EmployeeRequest, LeaveRequest, PunchKind, RequestKind } from '../types'
 import * as db from './data'
 
 /** In-memory stand-in for aznar-api, so the app works before the backend exists. */
@@ -21,6 +21,26 @@ const requestTitles: Record<RequestKind, string> = {
   solo_parent_leave: 'Solo Parent Leave',
   study_leave: 'Study Leave',
   other: 'Other Request',
+  dtr_discrepancy: 'DTR Discrepancy',
+  no_dtr: 'No DTR',
+  undertime: 'Undertime',
+  official_business: 'Official Business',
+}
+
+const punchOrder: PunchKind[] = ['timeIn', 'breakOut', 'breakIn', 'timeOut']
+
+/** Rough stand-in for the API's built-in helper (used when no Claude key is set) */
+function mockAnswer(q: string) {
+  const s = q.toLowerCase()
+  if (/leave|credit|vacation|sick/.test(s))
+    return `You have ${db.leaveBalances.map((b) => `${b.available} ${b.label.toLowerCase()}`).join(', ')} day(s) left.`
+  if (/loan|balance/.test(s)) return db.loans.filter((l) => l.active).map((l) => `${l.typeLabel}: ₱${l.balance ?? '0.00'} left, ₱${l.amortization} per cut-off.`).join(' ')
+  if (/payslip|salary|net|pay/.test(s)) {
+    const p = db.payslips[0]
+    return `Your latest payslip (${p.periodStart} to ${p.periodEnd}): gross ₱${p.gross}, deductions ₱${p.totalDeductions}, net ₱${p.net}.`
+  }
+  if (/holiday/.test(s)) return `Next holiday: ${db.company.holidays[0]?.name ?? 'none listed'} (${db.company.holidays[0]?.date ?? '—'}).`
+  return 'I can answer questions about your leave credits, payslips, loans, attendance and holidays. For anything else, please file a request with HR.'
 }
 
 export const mockApi: AzoneApi = {
@@ -100,12 +120,49 @@ export const mockApi: AzoneApi = {
     return wait(request, 600)
   },
 
+  getLoans: () => wait(db.loans),
+
+  getPrivacy: () => wait(db.privacy),
+  async acceptPrivacy(version) {
+    if (version !== db.privacy.version) throw new Error('The privacy notice was updated — please read the new version')
+    Object.assign(db.privacy, { current: true, consentVersion: version, consentAt: new Date().toISOString() })
+    return wait(undefined, 400)
+  },
+  exportMyData: () =>
+    wait({ exportedAt: new Date().toISOString(), profile: db.employee, leaves: db.leaveRequests, requests: db.requests, loans: db.loans, payslips: db.payslips }, 600),
+
+  getInquiryStatus: () => wait({ ai: false }),
+  ask: (question) => wait({ answer: mockAnswer(question), source: 'builtin' as const, suggestions: db.inquirySuggestions }, 700),
+
+  getGeofence: () => wait(db.geofence),
+  async punch(kind, geo) {
+    if (today.date !== format(new Date(), 'yyyy-MM-dd')) today = db.buildTodayRecord()
+    const next = punchOrder.find((k) => !today[k])
+    if (next !== kind) throw new Error(next ? `Next punch should be ${next}` : 'You have already timed out today')
+    today = { ...today, [kind]: new Date().toISOString(), status: today.status === 'absent' ? 'present' : today.status }
+    const site = db.geofence.sites[0]
+    return wait({ ...today, geo: geo && site ? { site: site.name, distance: 0, outside: false } : null }, 500)
+  },
+
   getAnnouncements: () => wait(db.announcements),
   async getAnnouncement(id) {
     const item = db.announcements.find((a) => a.id === id)
     if (!item) throw new NotFoundError('Announcement not found')
     return wait(item)
   },
+  getAnnouncementComments: () => wait([]),
+  addAnnouncementComment: async (id, body) =>
+    wait({
+      id: `cmt_${Date.now()}`,
+      announcementId: id,
+      authorName: db.employee.fullName,
+      authorTitle: db.employee.position,
+      avatarUrl: db.employee.avatarUrl,
+      body,
+      createdAt: new Date().toISOString(),
+      isMine: true,
+    }),
+  deleteAnnouncementComment: () => wait(undefined),
 
   // Mirrors aznar-api: notifications older than 30 days are deleted when the list is loaded
   async getNotifications() {

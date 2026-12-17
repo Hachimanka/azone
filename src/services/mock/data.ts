@@ -1,5 +1,18 @@
 import { addDays, endOfMonth, format, isWeekend, setHours, setMinutes, startOfMonth, subMonths } from 'date-fns'
-import type { Announcement, AttendanceDay, CompanyInfo, Employee, EmployeeRequest, LeaveBalance, LeaveRequest, Notification, Payslip } from '../types'
+import type {
+  Announcement,
+  AttendanceDay,
+  CompanyInfo,
+  Employee,
+  EmployeeRequest,
+  GeofenceRule,
+  LeaveBalance,
+  LeaveRequest,
+  Loan,
+  Notification,
+  Payslip,
+  PrivacyStatus,
+} from '../types'
 
 const iso = (d: Date) => format(d, 'yyyy-MM-dd')
 const at = (d: Date, h: number, m: number) => setMinutes(setHours(d, h), m).toISOString()
@@ -331,3 +344,56 @@ export const company: CompanyInfo = {
     ] as const
   ).filter((h) => h.date >= iso(new Date())),
 }
+
+/* ---------- Loans, privacy, AI inquiry, geofence (Phase 7) ---------- */
+
+export const loans: Loan[] = [
+  {
+    id: 'ln_1',
+    name: 'SSS Salary Loan',
+    loanType: 'sss',
+    typeLabel: 'SSS Loan',
+    principal: '20000.00',
+    amortization: '916.67',
+    balance: '14500.00',
+    totalPaid: '5500.00',
+    startDate: iso(subMonths(new Date(), 3)),
+    active: true,
+    payments: payslips.slice(0, 6).map((p) => ({ periodId: p.id, period: `${p.periodStart} – ${p.periodEnd}`, payDate: p.payDate, amount: '916.67' })),
+  },
+  {
+    id: 'ln_2',
+    name: 'Cash Advance',
+    loanType: 'cash_advance',
+    typeLabel: 'Cash Advance',
+    principal: '3000.00',
+    amortization: '1000.00',
+    balance: '0.00',
+    totalPaid: '3000.00',
+    startDate: iso(subMonths(new Date(), 8)),
+    active: false,
+    payments: payslips.slice(14, 17).map((p) => ({ periodId: p.id, period: `${p.periodStart} – ${p.periodEnd}`, payDate: p.payDate, amount: '1000.00' })),
+  },
+]
+
+export const privacy: PrivacyStatus = {
+  version: '2026-1',
+  notice:
+    'Aznar Shipping Corp. collects and processes your personal information (contact details, government IDs, family, education, ' +
+    'medical, attendance and pay records) only to manage your employment, pay you correctly and meet legal requirements under the ' +
+    'Data Privacy Act of 2012 (RA 10173). Your data is shared only with government agencies (SSS, PhilHealth, Pag-IBIG, BIR) and ' +
+    'service providers bound by confidentiality. You may access, correct or request a copy of your data at any time. Records are ' +
+    'kept for the period required by law after you leave, then anonymized.',
+  consentAt: null,
+  consentVersion: null,
+  current: false,
+}
+
+export const inquirySuggestions = [
+  'How many leave credits do I have left?',
+  'Explain my latest payslip',
+  'What is my loan balance?',
+  'When is the next holiday?',
+]
+
+export const geofence: GeofenceRule = { mode: 'record', sites: [{ name: 'Aznar Head Office', lat: 10.3157, lng: 123.8854, radius: 150 }] }

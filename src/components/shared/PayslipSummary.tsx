@@ -33,15 +33,17 @@ export function PayslipSummary() {
               {showAmounts ? 'Hide' : 'Show'} amounts
             </button>
           </div>
-          <dl className="mt-5 mb-6 grid grid-cols-3 gap-2 rounded-2xl bg-bg p-4 sm:p-5">
+          <dl className="mt-5 mb-6 grid grid-cols-3 gap-2 rounded-2xl bg-bg p-3.5 sm:p-5">
             {[
               ['Gross Pay', latest.gross],
               ['Deductions', latest.totalDeductions],
               ['Net Pay', latest.net],
             ].map(([label, amount]) => (
-              <div key={label}>
-                <dt className="text-xs text-muted sm:text-sm">{label}</dt>
-                <dd className="mt-1 text-base font-bold text-navy sm:text-xl">{showAmounts ? formatPeso(amount) : '₱ ••••'}</dd>
+              <div key={label} className="min-w-0">
+                <dt className="truncate text-[11px] text-muted sm:text-sm">{label}</dt>
+                <dd className="mt-1 truncate text-sm font-bold text-navy tabular-nums sm:text-xl">
+                  {showAmounts ? formatPeso(amount) : '₱ ••••'}
+                </dd>
               </div>
             ))}
           </dl>

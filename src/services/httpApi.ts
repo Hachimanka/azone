@@ -58,8 +58,27 @@ export const httpApi: AzoneApi = {
   getRequests: () => request('/azone/requests'),
   createRequest: (input) => request('/azone/requests', { method: 'POST', body: json(input) }),
 
+  getLoans: () => request('/azone/loans'),
+
+  getPrivacy: () => request('/azone/privacy'),
+  acceptPrivacy: async (version) => {
+    await request('/azone/privacy/consent', { method: 'POST', body: json({ version }) })
+  },
+  exportMyData: () => request('/azone/privacy/export'),
+
+  getInquiryStatus: () => request('/azone/inquiry'),
+  ask: (question, history) => request('/azone/inquiry', { method: 'POST', body: json({ question, history }) }),
+
+  getGeofence: () => request('/azone/attendance/geofence'),
+  punch: (kind, geo) => request('/azone/attendance/punch', { method: 'POST', body: json({ kind, geo }) }),
+
   getAnnouncements: () => request('/azone/announcements'),
   getAnnouncement: (id) => request(`/azone/announcements/${id}`),
+  getAnnouncementComments: (id) => request(`/azone/announcements/${id}/comments`),
+  addAnnouncementComment: (id, body) =>
+    request(`/azone/announcements/${id}/comments`, { method: 'POST', body: json({ body }) }),
+  deleteAnnouncementComment: (id, commentId) =>
+    request(`/azone/announcements/${id}/comments/${commentId}`, { method: 'DELETE' }),
 
   getNotifications: () => request('/azone/notifications'),
   markNotificationsRead: (ids) => request('/azone/notifications/read', { method: 'POST', body: json({ ids }) }),

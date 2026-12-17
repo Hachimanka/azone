@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import { api } from '@/services/api'
+import { requestSignOut } from '@/components/shared/WorkspaceReveal'
 import { useAuth } from '@/store/auth'
 import { cn } from '@/lib/cn'
 
@@ -37,7 +38,6 @@ type FormValues = z.infer<typeof schema>
 export function ChangePasswordPage() {
   const session = useAuth((s) => s.session)
   const setSession = useAuth((s) => s.setSession)
-  const logout = useAuth((s) => s.logout)
   const navigate = useNavigate()
 
   const change = useMutation({
@@ -106,10 +106,7 @@ export function ChangePasswordPage() {
 
         <button
           type="button"
-          onClick={() => {
-            logout()
-            navigate('/login', { replace: true })
-          }}
+          onClick={() => requestSignOut()}
           className="mx-auto mt-5 flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-primary"
         >
           <LogOut className="size-4" /> Sign out
